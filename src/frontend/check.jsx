@@ -19,7 +19,7 @@ function App() {
       const r = await invoke('checkPage');
       setData(r);
       const sel = {};
-      r.findings.forEach((f) => { sel[f.termId] = true; });
+      r.findings.forEach((f) => { if (f.autoFix) sel[f.termId] = true; });
       setSelected(sel);
     } catch (e) { setError(errorText(e)); }
   };
@@ -51,7 +51,9 @@ function App() {
   const rows = data.findings.map((f) => ({
     key: `${f.termId}-${f.variant}`,
     cells: [
-      { key: 'sel', content: <Checkbox isChecked={!!selected[f.termId]} onChange={(e) => setSelected({ ...selected, [f.termId]: e.target.checked })} label="" /> },
+      { key: 'sel', content: f.autoFix
+        ? <Checkbox isChecked={!!selected[f.termId]} onChange={(e) => setSelected({ ...selected, [f.termId]: e.target.checked })} label="" />
+        : <Lozenge appearance="moved">Review</Lozenge> },
       { key: 'found', content: <Lozenge appearance="removed">{f.variant}</Lozenge> },
       { key: 'use', content: <Stack space="space.050"><Lozenge appearance="success">{f.approved}</Lozenge>{f.note ? <Text size="small">{f.note}</Text> : null}</Stack> },
       { key: 'count', content: String(f.count) },
@@ -92,7 +94,7 @@ function App() {
             <Button onClick={load}>Re-check</Button>
             <Button appearance="subtle" onClick={() => view.close()}>Close</Button>
           </Inline>
-          <Text>Only body text is changed. Code blocks, macro parameters and links stay untouched.</Text>
+          <Text>Only body text is changed. Code blocks, macro parameters and links stay untouched. Terms marked "Review" need grammar changes (article, gender) and are left for a person to fix.</Text>
         </>
       ) : (
         <Inline space="space.100">

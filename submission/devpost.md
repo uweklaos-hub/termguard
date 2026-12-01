@@ -59,8 +59,10 @@ writer, inside the tools where regulated content is actually drafted and reviewe
 ### Challenges
 - Changing a regulated document must never break it. Naive find-and-replace would corrupt macro
   parameters, links or code samples, so I wrote a storage-format tokeniser that knows which text is prose.
-- German compounds: a forbidden variant must not match inside a longer word, and the approved spelling
-  must never be reported as its own variant.
+- German compounds and inflection: a forbidden variant must not match inside a longer word, but must match
+  its genitive or plural (*Applikationssystems*, *Hülsen*) and keep that ending on replacement.
+- Knowing when not to automate: replacing *Nebenwirkung* with *unerwünschtes Ereignis* changes the article
+  and adjective ending, so such terms are flagged for human review instead of being replaced blindly.
 - Keeping AI in its lane: the agent may suggest, but only approved glossary entries are enforced.
 
 ### Accomplishments

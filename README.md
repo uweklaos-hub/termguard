@@ -30,6 +30,7 @@ late, by translators or auditors, when fixing them is expensive.
   variants (`Stent Graft` = `Stent-Graft`), case preservation on replace (`APPLIKATIONSSYSTEM` → `EINFÜHRSYSTEM`).
 * **Safe editing**: Confluence storage XHTML is tokenised; only text nodes outside code, macro parameters and
   resource identifiers are changed. Every change is a normal page version plus an audit entry.
+* **Grammar-aware**: German inflection endings are matched and kept (*Applikationssystems* → *Einführsystems*). Replacements that need grammar changes (different article or gender, multi-word terms) are flagged for human review instead of being auto-replaced.
 * **Governance**: statuses *approved / proposed / deprecated*; only approved terms are enforced.
 * Rovo actions: `termguard-lookup`, `termguard-check-text`, `termguard-check-page`, `termguard-fix-page` (UPDATE, only after explicit confirmation), `termguard-propose-term` (CREATE → proposal).
 

@@ -118,3 +118,20 @@ test('German inflection endings are matched and preserved on replace', () => {
   // a longer compound is still not a match
   assert.equal(checkText('Applikationssystemteil', terms).violations, 0);
 });
+
+test('multi-word targets are flagged, not auto-replaced; casing only at sentence start', () => {
+  const t = [
+    normalizeTerm({ target: 'unerwünschtes Ereignis', forbidden: 'Nebenwirkung' }),
+    normalizeTerm({ target: 'Einführsystem', forbidden: 'Applikationssystem' }),
+    { id: 'legacy', target: 'gute Sache', forbidden: ['Schlechtes'], status: 'approved' },
+  ];
+  assert.equal(t[0].autoFix, false);
+  const r = checkText('Jede Nebenwirkung melden. Schlechtes', t);
+  assert.equal(r.findings.find((f) => f.variant === 'Nebenwirkung').autoFix, false);
+  assert.equal(r.findings.find((f) => f.variant === 'Schlechtes').autoFix, false);
+  const { storage, replacements } = fixStorage('<p>Jede Nebenwirkung des Applikationssystems melden.</p>', t);
+  assert.equal(replacements.length, 1);
+  assert.equal(storage, '<p>Jede Nebenwirkung des Einführsystems melden.</p>');
+  const lower = [normalizeTerm({ target: 'unerwünschtes Ereignis', forbidden: 'Nebenwirkung', autoFix: true })];
+  assert.equal(fixStorage('<p>Jede Nebenwirkung. Nebenwirkung</p>', lower).storage, '<p>Jede unerwünschtes Ereignis. Unerwünschtes Ereignis</p>');
+});

@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Stack, Inline, Text, Heading, Button, DynamicTable, SectionMessage, Spinner, Lozenge,
   Tabs, TabList, Tab, TabPanel, Textfield, TextArea, Label, Modal, ModalTransition, ModalHeader,
-  ModalTitle, ModalBody, ModalFooter, Select, User,
+  ModalTitle, ModalBody, ModalFooter, Select, User, Checkbox,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { errorText } from './common';
 
-const EMPTY = { source: '', target: '', forbidden: '', domain: '', note: '', status: 'approved' };
+const EMPTY = { source: '', target: '', forbidden: '', domain: '', note: '', status: 'approved', autoFix: undefined };
 
 const SAMPLE_CSV = `EN;DE;Verboten;Fachgebiet;Hinweis
 delivery system;Einführsystem;Applikationssystem|Freisetzungssystem;Stents;Hersteller-Freigabe 2026
@@ -19,7 +19,11 @@ adverse event;unerwünschtes Ereignis;Nebenwirkung|Zwischenfall;Vigilanz;Nebenwi
 const STATUS_LOZENGE = { approved: 'success', proposed: 'new', deprecated: 'default' };
 
 function TermModal({ term, onClose, onSaved }) {
-  const [t, setT] = useState({ ...EMPTY, ...term, forbidden: (term?.forbidden || []).join(' | ') });
+  const [t, setT] = useState({
+    ...EMPTY, ...term,
+    forbidden: (term?.forbidden || []).join(' | '),
+    autoFix: term?.autoFix === undefined ? !/\s/.test(term?.target || '') : term.autoFix,
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const field = (k) => ({ value: t[k], onChange: (e) => setT({ ...t, [k]: e.target.value }) });
@@ -47,6 +51,11 @@ function TermModal({ term, onClose, onSaved }) {
           <Textfield id="dom" {...field('domain')} />
           <Label labelFor="note">Note / reference</Label>
           <Textfield id="note" {...field('note')} />
+          <Checkbox
+            isChecked={!!t.autoFix}
+            onChange={(e) => setT({ ...t, autoFix: e.target.checked })}
+            label="Allow one-click replacement (turn off when the replacement needs grammar changes, e.g. a different article)"
+          />
           <Label labelFor="st">Status</Label>
           <Select
             inputId="st"
@@ -90,7 +99,12 @@ function GlossaryTab({ version }) {
       { key: 'source', content: <Stack space="space.0"><Text>{t.source}</Text>{t.domain ? <Text size="small" color="color.text.subtlest">{t.domain}</Text> : null}</Stack> },
       { key: 'target', content: <Lozenge appearance="success">{t.target}</Lozenge> },
       { key: 'forbidden', content: <Inline space="space.050" shouldWrap>{t.forbidden.map((f) => <Lozenge key={f} appearance="removed">{f}</Lozenge>)}</Inline> },
-      { key: 'status', content: <Lozenge appearance={STATUS_LOZENGE[t.status]}>{t.status}</Lozenge> },
+      { key: 'status', content: (
+        <Stack space="space.050">
+          <Lozenge appearance={STATUS_LOZENGE[t.status]}>{t.status}</Lozenge>
+          {(t.autoFix === undefined ? /\s/.test(t.target) : t.autoFix === false) ? <Lozenge appearance="moved">review only</Lozenge> : null}
+        </Stack>
+      ) },
       {
         key: 'actions',
         content: (

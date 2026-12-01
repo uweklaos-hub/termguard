@@ -3,6 +3,10 @@
 const WORD = '[\\p{L}\\p{N}]';
 const SUFFIX = '(?:es|en|er|ern|s|n|e)?';
 
+export function isAutoFix(term) {
+  return term.autoFix === undefined ? !/\s/.test(term.target || '') : term.autoFix !== false;
+}
+
 export function slugify(s) {
   return String(s || '')
     .toLowerCase()
@@ -42,6 +46,9 @@ export function normalizeTerm(raw = {}) {
     domain: String(raw.domain || '').trim(),
     note: String(raw.note || '').trim(),
     status,
+    // Multi-word replacements usually need grammar changes (articles, gender, adjective
+    // endings), so by default they are flagged for manual review instead of auto-replaced.
+    autoFix: raw.autoFix === undefined || raw.autoFix === '' ? !/\s/.test(target) : raw.autoFix === true || raw.autoFix === 'true' || raw.autoFix === 'yes',
     updatedAt: raw.updatedAt || new Date().toISOString(),
     updatedBy: raw.updatedBy || '',
   };
@@ -128,10 +135,13 @@ export function compileTerms(terms) {
     }));
 }
 
-export function matchCase(found, replacement) {
+export function matchCase(found, replacement, { sentenceStart = true } = {}) {
   if (found.length > 1 && found === found.toUpperCase() && found !== found.toLowerCase()) {
     return replacement.toUpperCase();
   }
+  // Keep the glossary spelling (German nouns are already capitalised) unless the
+  // replaced word starts a sentence.
+  if (!sentenceStart) return replacement;
   const f0 = found[0];
   const r0 = replacement[0];
   if (f0 && r0 && f0 === f0.toUpperCase() && f0 !== f0.toLowerCase() && r0 === r0.toLowerCase()) {
@@ -178,6 +188,7 @@ export function checkText(text, terms, { maxExamples = 3 } = {}) {
           note: c.term.note,
           domain: c.term.domain,
           status: c.term.status,
+          autoFix: isAutoFix(c.term),
         });
       }
     }
@@ -263,7 +274,9 @@ export function storageToText(storage) {
 
 // Replaces forbidden variants with the approved term inside editable text nodes only.
 export function fixStorage(storage, terms, { termIds } = {}) {
-  const compiled = compileTerms(terms).filter((c) => !termIds || termIds.includes(c.term.id));
+  const compiled = compileTerms(terms)
+    .filter((c) => isAutoFix(c.term))
+    .filter((c) => !termIds || termIds.includes(c.term.id));
   const replacements = [];
   const tokens = tokenizeStorage(storage);
   const out = tokens.map((t) => {
@@ -275,10 +288,14 @@ export function fixStorage(storage, terms, { termIds } = {}) {
         text = text.replace(f.re, (...args) => {
           const found = args[0];
           const groups = args[args.length - 1];
+          const offset = args[args.length - 3];
+          const whole = args[args.length - 2];
+          const before = whole.slice(0, offset).replace(/[\s\u00a0]+$/, '');
+          const sentenceStart = offset === 0 || before === '' || /[.!?:]$/.test(before);
           const suffix = (groups && groups.suffix) || '';
           changed = true;
           const base = found.slice(0, found.length - suffix.length);
-          const rep = matchCase(base, c.term.target) + (base === base.toUpperCase() && base !== base.toLowerCase() ? suffix.toUpperCase() : suffix);
+          const rep = matchCase(base, c.term.target, { sentenceStart }) + (base === base.toUpperCase() && base !== base.toLowerCase() ? suffix.toUpperCase() : suffix);
           replacements.push({ termId: c.term.id, from: found, to: rep });
           return rep;
         });
