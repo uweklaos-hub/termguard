@@ -49,7 +49,7 @@ late, by translators or auditors, when fixing them is expensive.
 ```bash
 npm install
 npm test            # unit + integration tests (mocked Forge APIs)
-forge register      # once
+forge register      # once (a new app id; this repo uses the registered TermGuard app)
 forge deploy
 forge install       # choose Confluence, then Jira
 ```
