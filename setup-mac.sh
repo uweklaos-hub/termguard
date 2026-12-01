@@ -13,9 +13,8 @@ forge deploy --non-interactive -e development
 forge deploy --non-interactive -e production
 echo "== 5/6 Testseite mit Rovo anlegen (kann einige Minuten dauern)"
 forge site provision
-echo "== 6/6 Auf der Testseite installieren: zuerst Confluence waehlen"
-forge install --demo-site -e development
-echo "Jetzt Jira:"
-forge install --demo-site -e development
+echo "== 6/6 Auf der Testseite installieren"
+forge install --demo-site -e development -p Confluence
+forge install --demo-site -e development -p Jira
 echo "FERTIG. Kopiere die gesamte Ausgabe dieses Fensters in den Chat."
 forge site provision
