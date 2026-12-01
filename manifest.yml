@@ -22,6 +22,14 @@ modules:
         function: resolver
       title: TermGuard report
       route: termguard-report
+  jira:globalPage:
+    - key: termguard-jira-glossary
+      resource: glossary
+      render: native
+      resolver:
+        function: resolver
+      title: TermGuard Glossary
+      icon: resource:icons;termguard.svg
   jira:issuePanel:
     - key: termguard-issue-panel
       resource: jira
@@ -52,7 +60,8 @@ modules:
         page should be changed. Report the new page version afterwards.
         - Proposals are never enforced until a person approves them in the
         TermGuard Glossary. Say this when you file one.
-        - Answer in the language the user writes in.
+        - Always reply in the language of the user's latest message (English question -> English answer),
+        even if the page or the glossary is in another language.
       conversationStarters:
         - Check this page for unapproved terminology
         - What is the approved German term for "delivery system"?

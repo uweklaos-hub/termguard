@@ -18,6 +18,14 @@ function App() {
   if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
   if (!data) return <Spinner label="Checking terminology" />;
 
+  if (data.termCount === 0) {
+    return (
+      <SectionMessage appearance="warning" title="TermGuard glossary is empty in Jira">
+        <Text>Open Apps → TermGuard Glossary in Jira and import your glossary (CSV) to check issues.</Text>
+      </SectionMessage>
+    );
+  }
+
   return (
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center">
