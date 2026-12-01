@@ -1,0 +1,183 @@
+modules:
+  confluence:globalPage:
+    - key: termguard-glossary
+      resource: glossary
+      render: native
+      resolver:
+        function: resolver
+      title: TermGuard Glossary
+      route: termguard
+  confluence:contentAction:
+    - key: termguard-check
+      resource: check
+      render: native
+      resolver:
+        function: resolver
+      title: Check terminology (TermGuard)
+  confluence:spacePage:
+    - key: termguard-space-report
+      resource: space
+      render: native
+      resolver:
+        function: resolver
+      title: TermGuard report
+      route: termguard-report
+  jira:issuePanel:
+    - key: termguard-issue-panel
+      resource: jira
+      render: native
+      resolver:
+        function: resolver
+      title: TermGuard
+      icon: resource:icons;termguard.svg
+  rovo:agent:
+    - key: termguard-agent
+      name: TermGuard
+      description: Terminology assistant for regulated documentation. Looks up approved terms, checks and fixes pages, and collects new term proposals.
+      icon: resource:icons;termguard.svg
+      prompt: >
+        You are TermGuard, a terminology assistant for teams that write regulated
+        documentation (for example medical-device instructions for use, risk files
+        and labelling). The team keeps one approved glossary in the TermGuard app.
+
+        Rules:
+        - Always use the termguard-lookup action before answering any question about
+        which word to use. Never invent an approved term. If the term is not in the
+        glossary, say so clearly and offer to file a proposal with termguard-propose-term.
+        - To review a Confluence page the user is on, use termguard-check-page.
+        To review text the user pastes, use termguard-check-text.
+        - Present findings as a short list: unapproved term -> approved term (count),
+        with the glossary note when there is one. Mention the compliance score.
+        - Only use termguard-fix-page after the user has explicitly confirmed that the
+        page should be changed. Report the new page version afterwards.
+        - Proposals are never enforced until a person approves them in the
+        TermGuard Glossary. Say this when you file one.
+        - Answer in the language the user writes in.
+      conversationStarters:
+        - Check this page for unapproved terminology
+        - What is the approved German term for "delivery system"?
+        - Propose a new glossary term
+      actions:
+        - termguard-lookup
+        - termguard-check-text
+        - termguard-check-page
+        - termguard-fix-page
+        - termguard-propose-term
+  action:
+    - key: termguard-lookup
+      name: Look up approved term
+      function: actionLookup
+      actionVerb: GET
+      description: >
+        Looks up a term in the TermGuard glossary by source term, approved term or
+        a do-not-use variant and returns the approved term, variants to avoid, domain and note.
+      inputs:
+        term:
+          title: Term
+          type: string
+          required: true
+          description: The word or phrase to look up, in any language.
+    - key: termguard-check-text
+      name: Check text against glossary
+      function: actionCheckText
+      actionVerb: GET
+      description: >
+        Checks a piece of text supplied by the user for unapproved terminology and
+        returns findings with the approved replacement and a compliance score.
+      inputs:
+        text:
+          title: Text
+          type: string
+          required: true
+          description: The text to check.
+    - key: termguard-check-page
+      name: Check Confluence page
+      function: actionCheckPage
+      actionVerb: GET
+      description: >
+        Checks the current Confluence page (or the page with the given ID) for
+        unapproved terminology and returns findings and a compliance score.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: false
+          description: Optional Confluence page ID. Leave empty to use the page the user is viewing.
+    - key: termguard-fix-page
+      name: Fix Confluence page
+      function: actionFixPage
+      actionVerb: UPDATE
+      description: >
+        Replaces all unapproved terms on the current Confluence page (or the given
+        page ID) with the approved terms and saves a new page version. Only call this
+        after the user explicitly confirmed the change.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: false
+          description: Optional Confluence page ID. Leave empty to use the page the user is viewing.
+    - key: termguard-propose-term
+      name: Propose glossary term
+      function: actionProposeTerm
+      actionVerb: CREATE
+      description: >
+        Files a new term proposal for the TermGuard glossary. Proposals must be
+        approved by a person before they are enforced.
+      inputs:
+        approved:
+          title: Approved term
+          type: string
+          required: true
+          description: The term that should be used.
+        source:
+          title: Source term
+          type: string
+          required: false
+          description: The source-language term, for example the English original.
+        doNotUse:
+          title: Variants to avoid
+          type: string
+          required: false
+          description: Variants that should not be used, separated by |
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Reason or reference, for example a standard or customer decision.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: actionLookup
+      handler: index.actionLookup
+    - key: actionCheckText
+      handler: index.actionCheckText
+    - key: actionCheckPage
+      handler: index.actionCheckPage
+    - key: actionFixPage
+      handler: index.actionFixPage
+    - key: actionProposeTerm
+      handler: index.actionProposeTerm
+resources:
+  - key: glossary
+    path: src/frontend/glossary.jsx
+  - key: check
+    path: src/frontend/check.jsx
+  - key: space
+    path: src/frontend/space.jsx
+  - key: jira
+    path: src/frontend/jira.jsx
+  - key: icons
+    path: static/icons
+permissions:
+  scopes:
+    - storage:app
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - read:confluence-user
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
