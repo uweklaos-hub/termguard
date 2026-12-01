@@ -104,3 +104,17 @@ test('lookupTerm by source, approved, forbidden, fuzzy', () => {
   assert.equal(lookupTerm('instructions for usee', terms)[0].target, 'Gebrauchsanweisung');
   assert.deepEqual(lookupTerm('zzzz', terms), []);
 });
+
+test('German inflection endings are matched and preserved on replace', () => {
+  const r = checkText('Die Verpackung des Applikationssystems und des Leitdrahtes prüfen. Mehrere Hülsen.', [
+    ...terms, normalizeTerm({ target: 'Schleuse', forbidden: 'Hülse' }), normalizeTerm({ target: 'Führungsdraht', forbidden: 'Leitdraht' }),
+  ]);
+  assert.equal(r.violations, 3);
+  const { storage } = fixStorage('<p>des Applikationssystems und des LEITDRAHTES, zwei Hülsen</p>', [
+    ...terms, normalizeTerm({ target: 'Schleuse', forbidden: 'Hülse' }), normalizeTerm({ target: 'Führungsdraht', forbidden: 'Leitdraht' }),
+  ]);
+  assert.equal(storage, '<p>des Einführsystems und des FÜHRUNGSDRAHTES, zwei Schleusen</p>');
+  assert.equal(checkText('des Einführsystems', terms).approvedUses, 1);
+  // a longer compound is still not a match
+  assert.equal(checkText('Applikationssystemteil', terms).violations, 0);
+});

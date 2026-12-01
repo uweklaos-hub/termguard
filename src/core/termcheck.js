@@ -1,6 +1,7 @@
 // TermGuard core: pure functions, no Forge dependencies (unit-tested with node --test).
 
 const WORD = '[\\p{L}\\p{N}]';
+const SUFFIX = '(?:es|en|er|ern|s|n|e)?';
 
 export function slugify(s) {
   return String(s || '')
@@ -112,7 +113,9 @@ export function variantPattern(variant) {
   // but never the closed compound "Stentgraft", which is a different spelling.
   const parts = variant.trim().split(/[\s \-‐‑]+/).filter(Boolean);
   const body = parts.map(escapeRe).join('[\\s\\u00a0\\-\\u2010\\u2011]+');
-  return `(?<!${WORD})${body}(?!${WORD})`;
+  // German (and English plural) inflection endings on the last word:
+  // Applikationssystem-s, Leitdraht-es, Hülse-n, Katheter-n …
+  return `(?<!${WORD})${body}(?<suffix>${SUFFIX})(?!${WORD})`;
 }
 
 export function compileTerms(terms) {
@@ -269,9 +272,13 @@ export function fixStorage(storage, terms, { termIds } = {}) {
     let changed = false;
     for (const c of compiled) {
       for (const f of c.forbidden) {
-        text = text.replace(f.re, (found) => {
+        text = text.replace(f.re, (...args) => {
+          const found = args[0];
+          const groups = args[args.length - 1];
+          const suffix = (groups && groups.suffix) || '';
           changed = true;
-          const rep = matchCase(found, c.term.target);
+          const base = found.slice(0, found.length - suffix.length);
+          const rep = matchCase(base, c.term.target) + (base === base.toUpperCase() && base !== base.toLowerCase() ? suffix.toUpperCase() : suffix);
           replacements.push({ termId: c.term.id, from: found, to: rep });
           return rep;
         });

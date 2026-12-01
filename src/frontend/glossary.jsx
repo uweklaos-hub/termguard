@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   Stack, Inline, Text, Heading, Button, DynamicTable, SectionMessage, Spinner, Lozenge,
   Tabs, TabList, Tab, TabPanel, Textfield, TextArea, Label, Modal, ModalTransition, ModalHeader,
-  ModalTitle, ModalBody, ModalFooter, Select, Badge, User,
+  ModalTitle, ModalBody, ModalFooter, Select, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { errorText } from './common';
@@ -64,7 +64,7 @@ function TermModal({ term, onClose, onSaved }) {
   );
 }
 
-function GlossaryTab() {
+function GlossaryTab({ version }) {
   const [terms, setTerms] = useState(null);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -73,7 +73,7 @@ function GlossaryTab() {
   const load = async () => {
     try { setTerms((await invoke('getGlossary')).terms); } catch (e) { setError(errorText(e)); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [version]);
 
   if (error) return <SectionMessage appearance="error"><Text>{error}</Text></SectionMessage>;
   if (!terms) return <Spinner label="Loading glossary" />;
@@ -87,10 +87,9 @@ function GlossaryTab() {
   const rows = shown.map((t) => ({
     key: t.id,
     cells: [
-      { key: 'source', content: t.source },
+      { key: 'source', content: <Stack space="space.0"><Text>{t.source}</Text>{t.domain ? <Text size="small" color="color.text.subtlest">{t.domain}</Text> : null}</Stack> },
       { key: 'target', content: <Lozenge appearance="success">{t.target}</Lozenge> },
       { key: 'forbidden', content: <Inline space="space.050" shouldWrap>{t.forbidden.map((f) => <Lozenge key={f} appearance="removed">{f}</Lozenge>)}</Inline> },
-      { key: 'domain', content: t.domain },
       { key: 'status', content: <Lozenge appearance={STATUS_LOZENGE[t.status]}>{t.status}</Lozenge> },
       {
         key: 'actions',
@@ -120,10 +119,9 @@ function GlossaryTab() {
       </Inline>
       <DynamicTable
         head={{ cells: [
-          { key: 'source', content: 'Source', isSortable: true },
+          { key: 'source', content: 'Source / domain', isSortable: true },
           { key: 'target', content: 'Approved term', isSortable: true },
           { key: 'forbidden', content: 'Do not use' },
-          { key: 'domain', content: 'Domain', isSortable: true },
           { key: 'status', content: 'Status' },
           { key: 'actions', content: '' },
         ] }}
@@ -138,7 +136,7 @@ function GlossaryTab() {
   );
 }
 
-function ImportTab() {
+function ImportTab({ onImported }) {
   const [csv, setCsv] = useState('');
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
@@ -150,7 +148,7 @@ function ImportTab() {
     try { setPreview(await invoke('previewImport', { csv: text })); } catch (e) { setError(errorText(e)); }
   };
   const doImport = async () => {
-    try { setResult(await invoke('importCsv', { csv })); setPreview(null); } catch (e) { setError(errorText(e)); }
+    try { setResult(await invoke('importCsv', { csv })); setPreview(null); onImported(); } catch (e) { setError(errorText(e)); }
   };
 
   return (
@@ -199,9 +197,9 @@ const ACTION_LABEL = {
   'glossary.imported': 'Glossary imported', 'page.fixed': 'Page corrected',
 };
 
-function AuditTab() {
+function AuditTab({ version }) {
   const [entries, setEntries] = useState(null);
-  useEffect(() => { invoke('getAudit').then((r) => setEntries(r.entries)); }, []);
+  useEffect(() => { invoke('getAudit').then((r) => setEntries(r.entries)); }, [version]);
   if (!entries) return <Spinner label="Loading audit log" />;
   return (
     <Stack space="space.200">
@@ -225,6 +223,7 @@ function AuditTab() {
 }
 
 function App() {
+  const [version, setVersion] = useState(0);
   return (
     <Stack space="space.200">
       <Heading size="large">TermGuard Glossary</Heading>
@@ -235,9 +234,9 @@ function App() {
           <Tab>Import CSV</Tab>
           <Tab>Audit log</Tab>
         </TabList>
-        <TabPanel><GlossaryTab /></TabPanel>
-        <TabPanel><ImportTab /></TabPanel>
-        <TabPanel><AuditTab /></TabPanel>
+        <TabPanel><GlossaryTab version={version} /></TabPanel>
+        <TabPanel><ImportTab onImported={() => setVersion((v) => v + 1)} /></TabPanel>
+        <TabPanel><AuditTab version={version} /></TabPanel>
       </Tabs>
     </Stack>
   );

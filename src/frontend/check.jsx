@@ -53,10 +53,9 @@ function App() {
     cells: [
       { key: 'sel', content: <Checkbox isChecked={!!selected[f.termId]} onChange={(e) => setSelected({ ...selected, [f.termId]: e.target.checked })} label="" /> },
       { key: 'found', content: <Lozenge appearance="removed">{f.variant}</Lozenge> },
-      { key: 'use', content: <Lozenge appearance="success">{f.approved}</Lozenge> },
+      { key: 'use', content: <Stack space="space.050"><Lozenge appearance="success">{f.approved}</Lozenge>{f.note ? <Text size="small">{f.note}</Text> : null}</Stack> },
       { key: 'count', content: String(f.count) },
       { key: 'ctx', content: <Text>{f.examples[0]?.context || ''}</Text> },
-      { key: 'note', content: f.note || f.source || '' },
     ],
   }));
 
@@ -83,7 +82,6 @@ function App() {
               { key: 'use', content: 'Use instead' },
               { key: 'count', content: '#' },
               { key: 'ctx', content: 'Context' },
-              { key: 'note', content: 'Source term / note' },
             ] }}
             rows={rows}
           />
